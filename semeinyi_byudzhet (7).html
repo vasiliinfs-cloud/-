@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Семейный бюджет и планирование</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;margin:16px;max-width:960px;background:#f5f6f8;color:#222}
+header{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tabbtn{padding:9px 14px;border:none;border-radius:6px;cursor:pointer;font-size:14px;background:#e8ecf1;color:#333}
+.tabbtn.active{background:#1c4e89;color:#fff}
+.tab{display:none;background:#fff;padding:16px;border:1px solid #e2e5ea;border-radius:8px}
+.tab.active{display:block}
+h2{margin-top:0;font-size:20px}
+h2 .btn-blue{margin-left:6px}
+h3{font-size:16px;margin:18px 0 8px}
+h4{margin:10px 0 4px}
+button{cursor:pointer;border:none;border-radius:5px;font-size:13px;padding:7px 12px}
+.btn-blue{background:#1c64d8;color:#fff;font-weight:bold}
+.btn-blue:hover{background:#154fae}
+.btn-ok{background:#1e9e4a;color:#fff}
+.btn-gray{background:#e2e6ea;color:#333}
+.btn-red{background:#e5484d;color:#fff}
+.btn-sm{padding:4px 9px;font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 8px;text-align:left;border-bottom:1px solid #eef0f3}
+th{background:#f0f3f7;font-size:13px}
+#cat-table tbody tr:nth-child(odd){background:#eaf4ff}
+#cat-table tbody tr:nth-child(even){background:#ffffff}
+#cat-table tbody tr:hover{background:#dceafb}
+input,select{padding:7px;border:1px solid #ccd2da;border-radius:5px;font-size:14px}
+input[type=number]{width:110px}
+.bar{height:14px;background:#e8eef5;border-radius:4px;overflow:hidden;min-width:90px;display:inline-block;vertical-align:middle}
+.bar>div{height:100%;background:#1c64d8;transition:width .2s}
+.bar.warn>div{background:#e6a817}
+.bar.over>div{background:#e5484d}
+.muted{color:#777;font-size:12px}
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:bold;color:#fff}
+.pr-high{background:#e5484d}.pr-mid{background:#e6862a}.pr-low{background:#9aa5b1}
+.st-today{background:#e6a817}.st-over{background:#e5484d}.st-done{background:#1e9e4a}.st-future{background:#1c64d8}
+.task{padding:9px 12px;border:1px solid #e2e5ea;border-radius:7px;margin:7px 0;background:#fbfcfe}
+.trow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.trow .tname{font-weight:bold}
+.tname.done{text-decoration:line-through;color:#888}
+.slider{width:150px;accent-color:#1c64d8}
+.pct{min-width:42px;font-weight:bold}
+.remind{padding:8px 12px;border-left:4px solid #c9d2dd;border-radius:5px;background:#f7f9fb;margin:6px 0}
+.remind.soon{border-left-color:#e6a817;background:#fffaf0}
+.remind.over{border-left-color:#e5484d;background:#fff5f5}
+.remind.done{opacity:.6}
+#calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:430px}
+.calh{text-align:center;font-size:12px;color:#666;font-weight:bold}
+.calday{min-height:44px;border:1px solid #dde3ea;border-radius:6px;text-align:center;padding:3px;cursor:pointer;background:#fff}
+.calday.other{background:#f2f4f7;color:#aaa}
+.calday.today{outline:2px solid #1c64d8}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin:1px}
+.d-blue{background:#1c64d8}.d-red{background:#e5484d}.d-green{background:#1e9e4d}
+.modal{display:none;position:fixed;inset:0;background:rgba(20,25,35,.55);z-index:50;align-items:flex-start;justify-content:center;overflow:auto}
+.modal.open{display:flex}
+.mbox{background:#fff;border-radius:10px;padding:18px;width:560px;max-width:94vw;margin:30px 0;position:relative}
+.mclose{position:absolute;top:10px;right:10px;background:#eef0f3;color:#555;border-radius:50%;width:30px;height:30px;font-size:14px;line-height:1;padding:0}
+.mclose:hover{background:#dfe3e8}
+.mrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid #f0f2f5}
+.gbar{display:flex;align-items:center;gap:8px;margin:5px 0}
+.gbar .track{flex:1;height:20px;background:#eef2f7;border-radius:4px;overflow:hidden}
+.gbar .fill{height:100%;transition:width .2s}
+.kpi{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 14px}
+.kpi>div{background:#f4f7fb;border:1px solid #e2e8f0;border-radius:8px;padding:10px 16px;min-width:130px}
+.kpi .lbl{font-size:12px;color:#666}
+.kpi .val{font-size:20px;font-weight:bold}
+.formline{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.tabsm{display:flex;gap:6px;margin:4px 0 8px}
+.tabsm button{padding:5px 12px;font-size:12px}
+.tabsm .on{background:#1c64d8;color:#fff}
+</style>
+</head>
+<body>
+<header>
+<button class="tabbtn active" data-tab="overview" onclick="switchTab('overview')">Главная</button>
+<button class="tabbtn" data-tab="ops" onclick="switchTab('ops')">Операции</button>
+<button class="tabbtn" data-tab="cats" onclick="switchTab('cats')">Категории</button>
+<button class="tabbtn" data-tab="family" onclick="switchTab('family')">Семья</button>
+<button class="tabbtn" data-tab="plan" onclick="switchTab('plan')">Планирование</button>
+<button class="tabbtn" data-tab="more" onclick="switchTab('more')">Ещё</button>
+</header>
+
+<div id="tab-overview" class="tab active">
+<h2>Главная</h2>
+<div class="kpi">
+<div><div class="lbl">Доходы за месяц</div><div class="val" id="ov-income">0 ₽</div></div>
+<div><div class="lbl">Расходы за месяц</div><div class="val" id="ov-expense">0 ₽</div></div>
+<div><div class="lbl">Остаток</div><div class="val" id="ov-balance">0 ₽</div></div>
+</div>
+<h3>Лимиты категорий (текущий месяц)</h3>
+<table id="ov-cats"></table>
+<h3>Задачи на сегодня</h3>
+<div id="ov-today"></div>
+<h3>Напоминания: задачи на будущее</h3>
+<div id="ov-remind"></div>
+</div>
+
+<div id="tab-ops" class="tab">
+<h2>Операции <button class="btn-blue" onclick="openOpsSettings()">⚙ Настройки</button></h2>
+<div class="formline">
+<select id="op-type"><option>Расход</option><option>Доход</option></select>
+<input id="op-amount" type="number" min="0" placeholder="Сумма">
+<select id="op-cat"></select>
+<select id="op-person"></select>
+<input id="op-date" type="date">
+<input id="op-comment" type="text" placeholder="Комментарий" style="flex:1;min-width:160px">
+<button class="btn-ok" onclick="addOp()">Добавить</button>
+</div>
+<table id="op-table"></table>
+</div>
+
+<div id="tab-cats" class="tab">
+<h2>Категории <button class="btn-blue" onclick="openCatsSettings()">⚙ Настройки</button></h2>
+<table id="cat-table"></table>
+</div>
+
+<div id="tab-family" class="tab">
+<h2>Семья <button class="btn-blue" onclick="openFamilySettings()">⚙ Настройки</button></h2>
+<table id="fam-table"></table>
+</div>
+
+<div id="tab-plan" class="tab">
+<h2>Планирование <button class="btn-blue" onclick="openPlanSettings()">⚙ Настройки</button></h2>
+<h3>График выполнения задач</h3>
+<div id="graph"></div>
+<div class="muted" style="margin-top:6px">Общий прогресс: <b id="graph-avg">0%</b></div>
+<h3>Ежедневные задачи</h3>
+<div id="daily-list"></div>
+<div class="formline">
+<input id="d-title" type="text" placeholder="Название ежедневной задачи">
+<select id="d-prio"></select>
+<input id="d-comment" type="text" placeholder="Комментарий" style="flex:1;min-width:150px">
+<button class="btn-ok" onclick="addDaily()">Добавить</button>
+</div>
+<h3>Планируемые задачи</h3>
+<div id="plan-sum-line" class="muted"></div>
+<div id="planned-list"></div>
+<div class="formline">
+<input id="p-title" type="text" placeholder="Название задачи">
+<input id="p-date" type="date">
+<input id="p-sum" type="number" min="0" placeholder="Сумма (руб.)">
+<select id="p-cat"></select>
+<select id="p-prio"></select>
+<input id="p-comment" type="text" placeholder="Комментарий" style="flex:1;min-width:150px">
+<button class="btn-ok" onclick="addPlanned()">Добавить задачу</button>
+</div>
+<h3>Календарь <span class="muted">— нажмите на день, чтобы увидеть задачи</span></h3>
+<div class="formline">
+<button class="btn-gray btn-sm" onclick="calShift(-1)">‹</button>
+<b id="cal-title"></b>
+<button class="btn-gray btn-sm" onclick="calShift(1)">›</button>
+</div>
+<div id="calgrid"></div>
+<div id="cal-daylist"></div>
+</div>
+
+<div id="tab-more" class="tab">
+<h2>Ещё</h2>
+<p><button class="btn-blue" onclick="downloadCsv()">Скачать CSV (для Excel)</button></p>
+<p><button class="btn-blue" onclick="downloadJson()">Скачать резервную копию (JSON)</button></p>
+<p><label class="btn-blue" style="display:inline-block">Восстановить из копии <input type="file" accept=".json" style="display:none" onchange="uploadJson(this)"></label></p>
+<p class="muted">Выберите файл резервной копии, чтобы восстановить данные. Все данные хранятся локально в вашем браузере — регулярно сохраняйте резервную копию.</p>
+</div>
+
+<div class="modal" id="modal-ops"><div class="mbox">
+<button class="mclose" onclick="closeModal('modal-ops')">✕</button>
+<h3>Настройки · Операции</h3>
+<div id="ops-settings-list" style="max-height:50vh;overflow:auto"></div>
+<button class="btn-gray" onclick="closeModal('modal-ops')">Готово</button>
+</div></div>
+
+<div class="modal" id="modal-opedit"><div class="mbox">
+<button class="mclose" onclick="closeModal('modal-opedit')">✕</button>
+<h3>Редактирование операции</h3>
+<div class="formline">
+<select id="e-op-type"></select>
+<input id="e-op-date" type="date">
+<input id="e-op-amount" type="number" min="0" placeholder="Сумма">
+</div>
+<div class="formline">
+<select id="e-op-cat"></select>
+<select id="e-op-person"></select>
+<input id="e-op-comment" type="text" placeholder="Комментарий" style="flex:1">
+</div>
+<button class="btn-ok" onclick="saveOpEdit()">Сохранить</button>
+<button class="btn-gray" onclick="closeModal('modal-opedit')">Отмена</button>
+</div></div>
+
+<div class="modal" id="modal-cats"><div class="mbox">
+<button class="mclose" onclick="closeModal('modal-cats')">✕</button>
+<h3>Настройки · Категории</h3>
+<div class="tabsm">
+<button id="ct-limits" class="on" onclick="switchCatTab('limits')">Лимиты</button>
+<button id="ct-cats" onclick="switchCatTab('cats')">Категории</button>
+</div>
+<div id="cat-tab-limits">
+<div id="limits-list" style="max-height:45vh;overflow:auto"></div>
+<p class="muted">0 — без лимита. Лимит считается за текущий месяц.</p>
+</div>
+<div id="cat-tab-cats" style="display:none">
+<div id="cats-settings-list" style="max-height:38vh;overflow:auto"></div>
+<div class="formline" style="border-top:1px solid #e7eaee;padding-top:10px">
+<input id="new-cat-name" type="text" placeholder="Новая категория">
+<input id="new-cat-limit" type="number" min="0" placeholder="Лимит (0 — без)">
+<button class="btn-ok" onclick="addCatInline()">Добавить</button>
+</div>
+</div>
+<div class="formline">
+<button class="btn-ok" onclick="saveCats()">Сохранить</button>
+<button class="btn-gray" onclick="closeModal('modal-cats')">Отмена</button>
+</div>
+</div></div>
+
+<div class="modal" id="modal-family"><div class="mbox">
+<button class="mclose" onclick="closeModal('modal-family')">✕</button>
+<h3>Настройки · Семья</h3>
+<div id="fam-settings-list"></div>
+<div class="formline" style="border-top:1px solid #e7eaee;padding-top:10px">
+<input id="new-person" type="text" placeholder="Имя участника">
+<button class="btn-ok" onclick="addPersonInline()">Добавить</button>
+</div>
+<button class="btn-ok" onclick="closeModal('modal-family')">Готово</button>
+</div></div>
+
+<div class="modal" id="modal-plan"><div class="mbox">
+<button class="mclose" onclick="closeModal('modal-plan')">✕</button>
+<h3>Настройки · Планирование</h3>
+<h4>Ежедневные задачи</h4>
+<div id="daily-settings" style="max-height:30vh;overflow:auto"></div>
+<h4>Планируемые задачи</h4>
+<div id="planned-settings" style="max-height:30vh;overflow:auto"></div>
+<div class="formline">
+<button class="btn-ok" onclick="savePlanSettings()">Сохранить</button>
+<button class="btn-gray" onclick="closeModal('modal-plan')">Отмена</button>
+</div>
+<p class="muted">Процент выполнения в настройках не меняется — он остаётся таким, как вы выставили ползунком.</p>
+</div></div>
+
+<script>
+'use strict';
+var KEY='familyBudgetData_v1';
+var LEGACY=['fb_data','budgetData','familyBudget'];
+var PRIOS=[['high','Высокий'],['mid','Средний'],['low','Низкий']];
+var PRIO_CLS={high:'pr-high',mid:'pr-mid',low:'pr-low'};
+var MONTHS=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+var WD=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+var calY,calM;
+
+function uid(){return 'id'+Date.now()+'_'+Math.floor(Math.random()*1000000);}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||null;}catch(e){return null;}}
+var D=load();
+if(!D){
+  for(var li=0;li<LEGACY.length;li++){
+    try{var old=JSON.parse(localStorage.getItem(LEGACY[li]));if(old&&old.ops){D=old;break;}}catch(e){}
+  }
+}
+if(!D)D={};
+D.ops=D.ops||[];
+if(!D.cats||!D.cats.length)D.cats=[{name:'Продукты',limit:30000},{name:'Жильё и коммуналка',limit:35000},{name:'Транспорт',limit:8000},{name:'Развлечения',limit:10000}];
+if(!D.people||!D.people.length)D.people=['Я','Партнёр'];
+D.daily=D.daily||[];D.planned=D.planned||[];D.dailyReset=D.dailyReset||'';
+function fixTask(t){if(!t.id)t.id=uid();if(t.percent===undefined)t.percent=0;if(!t.priority)t.priority='mid';if(t.comment===undefined)t.comment='';}
+D.daily.forEach(fixTask);D.planned.forEach(fixTask);
+
+function save(){localStorage.setItem(KEY,JSON.stringify(D));}
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s===null||s===undefined?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function fmtDate(s){if(!s)return '—';var p=s.split('-');return p[2]+'.'+p[1]+'.'+p[0];}
+function money(n){return Number(n||0).toLocaleString('ru-RU')+' ₽';}
+function prBadge(p){return '<span class="pill '+(PRIO_CLS[p]||'pr-mid')+'">'+(p==='high'?'Высокий':p==='low'?'Низкий':'Средний')+'</span>';}
+function prioRank(p){return p==='high'?0:p==='low'?2:1;}
+function sortPrio(a,b){var d=prioRank(a.priority)-prioRank(b.priority);if(d)return d;if(a.due&&b.due)return a.due<b.due?-1:(a.due>b.due?1:0);if(a.due)return -1;if(b.due)return 1;return (b.percent||0)-(a.percent||0);}
+function fillSel(el,items,selVal,defLabel){
+  var h=defLabel?'<option value="">'+defLabel+'</option>':'';
+  for(var i=0;i<items.length;i++){var v=items[i];h+='<option value="'+esc(v)+'"'+(v===selVal?' selected':'')+'>'+esc(v)+'</option>';}
+  el.innerHTML=h;
+}
+function monthOps(){var ym=todayStr().slice(0,7);return D.ops.filter(function(o){return (o.date||'').slice(0,7)===ym;});}
+function closeModal(id){$(id).classList.remove('open');}
+
+function switchTab(id){
+  var t=document.querySelectorAll('.tab');
+  for(var i=0;i<t.length;i++)t[i].classList.remove('active');
+  var b=document.querySelectorAll('.tabbtn');
+  for(var j=0;j<b.length;j++)b[j].classList.toggle('active',b[j].getAttribute('data-tab')===id);
+  $('tab-'+id).classList.add('active');
+}
+function resetDaily(){
+  var t=todayStr();
+  if(D.dailyReset!==t){D.daily.forEach(function(x){x.percent=0;});D.dailyReset=t;save();}
+}
+
+/* ===== главная ===== */
+function renderOverview(){
+  var ops=monthOps(),inc=0,exp=0;
+  ops.forEach(function(o){if(o.type==='Доход')inc+=o.amount;else exp+=o.amount;});
+  $('ov-income').textContent=money(inc);
+  $('ov-expense').textContent=money(exp);
+  $('ov-balance').textContent=money(inc-exp);
+  var byCat={};
+  D.cats.forEach(function(c){byCat[c.name]=0;});
+  ops.forEach(function(o){if(o.type==='Расход'){if(byCat[o.category]!==undefined)byCat[o.category]+=o.amount;else byCat[o.category]=o.amount;}});
+  var h='<tr><th>Категория</th><th>Потрачено</th><th>Лимит</th><th>Прогресс</th></tr>';
+  D.cats.forEach(function(c){
+    var sp=byCat[c.name]||0,w=0,cls='';
+    if(c.limit>0){w=Math.min(100,sp/c.limit*100);if(w>=100)cls='over';else if(w>=80)cls='warn';}
+    h+='<tr><td>'+esc(c.name)+'</td><td>'+money(sp)+'</td><td>'+(c.limit>0?money(c.limit):'—')+'</td><td><div class="bar '+cls+'"><div style="width:'+w+'%"></div></div>'+(c.limit>0?' <span class="muted">'+Math.round(sp/c.limit*100)+'%</span>':'')+'</td></tr>';
+  });
+  $('ov-cats').innerHTML=h;
+  var t0=todayStr(),tt='';
+  D.daily.slice().sort(sortPrio).forEach(function(x){
+    tt+='<div class="remind'+(x.percent>=100?' done':'')+'">'+prBadge(x.priority)+' <b>'+esc(x.title)+'</b> — '+x.percent+'%'+(x.comment?'<div class="muted">💬 '+esc(x.comment)+'</div>':'')+'</div>';
+  });
+  D.planned.forEach(function(x){if(x.due===t0)tt+='<div class="remind soon">'+prBadge(x.priority)+' <b>'+esc(x.title)+'</b> — срок сегодня, '+x.percent+'%'+(x.sum?' · '+money(x.sum):'')+(x.comment?'<div class="muted">💬 '+esc(x.comment)+'</div>':'')+'</div>';});
+  $('ov-today').innerHTML=tt||'<span class="muted">На сегодня задач нет.</span>';
+  var r='',over=[],fut=[];
+  D.planned.forEach(function(x){if(x.due&&(x.percent||0)<100){if(x.due<t0)over.push(x);else if(x.due>t0)fut.push(x);}});
+  over.sort(function(a,b){return a.due<b.due?-1:1;});
+  fut.sort(function(a,b){return a.due<b.due?-1:1;});
+  over.forEach(function(x){r+='<div class="remind over">'+prBadge(x.priority)+' <b>'+esc(x.title)+'</b> — просрочено (срок '+fmtDate(x.due)+')'+(x.sum?' · '+money(x.sum):'')+(x.comment?'<div class="muted">💬 '+esc(x.comment)+'</div>':'')+'</div>';});
+  fut.forEach(function(x){var dd=Math.round((new Date(x.due)-new Date(t0))/86400000);r+='<div class="remind'+(dd<=3?' soon':'')+'">'+prBadge(x.priority)+' <b>'+esc(x.title)+'</b> — '+fmtDate(x.due)+', через '+dd+' дн.'+(x.sum?' · '+money(x.sum):'')+(x.comment?'<div class="muted">💬 '+esc(x.comment)+'</div>':'')+'</div>';});
+  $('ov-remind').innerHTML=r||'<span class="muted">Запланированных задач на будущее нет.</span>';
+}
+
+/* ===== операции ===== */
+function addOp(){
+  var a=+$('op-amount').value;
+  if(!a||a<=0){alert('Укажите сумму');return;}
+  D.ops.push({id:uid(),date:$('op-date').value||todayStr(),type:$('op-type').value,amount:a,category:$('op-cat').value,person:$('op-person').value,comment:$('op-comment').value.trim()});
+  $('op-amount').value='';$('op-comment').value='';
+  save();renderAll();
+}
+function renderOps(){
+  var rows=D.ops.slice().sort(function(a,b){return (a.date||'')<(b.date||'')?1:-1;});
+  var h='<tr><th>Дата</th><th>Тип</th><th>Сумма</th><th>Категория</th><th>Участник</th><th>Комментарий</th></tr>';
+  rows.forEach(function(o){
+    h+='<tr><td>'+fmtDate(o.date)+'</td><td>'+(o.type==='Доход'?'<span style="color:#1e9e4a">Доход</span>':'<span style="color:#c0392b">Расход</span>')+'</td><td>'+money(o.amount)+'</td><td>'+esc(o.category||'—')+'</td><td>'+esc(o.person||'—')+'</td><td>'+esc(o.comment||'')+'</td></tr>';
+  });
+  if(!rows.length)h+='<tr><td colspan="6" class="muted">Операций пока нет</td></tr>';
+  $('op-table').innerHTML=h;
+}
+function openOpsSettings(){
+  var rows=D.ops.slice().sort(function(a,b){return (a.date||'')<(b.date||'')?1:-1;});
+  var h='';
+  rows.forEach(function(o){
+    h+='<div class="mrow"><span style="min-width:88px">'+fmtDate(o.date)+'</span><span style="min-width:72px">'+(o.type==='Доход'?'+ ':'− ')+money(o.amount)+'</span><span style="flex:1">'+esc(o.category||'—')+(o.comment?' · '+esc(o.comment):'')+'</span><button class="btn-blue btn-sm" onclick="editOp(\''+o.id+'\')">✎ Изменить</button><button class="btn-red btn-sm" onclick="delOp(\''+o.id+'\')">Удалить</button></div>';
+  });
+  $('ops-settings-list').innerHTML=h||'<span class="muted">Пока нет операций</span>';
+  $('modal-ops').classList.add('open');
+}
+var editOpId=null;
+function editOp(id){
+  var o=D.ops.filter(function(x){return x.id===id;})[0];if(!o)return;
+  editOpId=id;
+  fillSel($('e-op-type'),['Расход','Доход'],o.type);
+  $('e-op-date').value=o.date||todayStr();
+  $('e-op-amount').value=o.amount;
+  fillSel($('e-op-cat'),D.cats.map(function(c){return c.name;}),o.category,'— без категории —');
+  fillSel($('e-op-person'),D.people,o.person,'— участник —');
+  $('e-op-comment').value=o.comment||'';
+  $('modal-opedit').classList.add('open');
+}
+function saveOpEdit(){
+  var o=D.ops.filter(function(x){return x.id===editOpId;})[0];if(!o)return;
+  o.type=$('e-op-type').value;o.date=$('e-op-date').value||todayStr();
+  o.amount=+$('e-op-amount').value||0;o.category=$('e-op-cat').value;
+  o.person=$('e-op-person').value;o.comment=$('e-op-comment').value.trim();
+  save();closeModal('modal-opedit');renderAll();
+}
+function delOp(id){
+  if(!confirm('Удалить операцию?'))return;
+  D.ops=D.ops.filter(function(x){return x.id!==id;});
+  D.planned.forEach(function(t){if(t.paidOpId===id)t.paidOpId=null;});
+  save();renderAll();openOpsSettings();
+}
+
+/* ===== категории ===== */
+function renderCats(){
+  var byCat={};
+  monthOps().forEach(function(o){if(o.type==='Расход')byCat[o.category]=(byCat[o.category]||0)+o.amount;});
+  var h='<tr><th>Категория</th><th>Потрачено за месяц</th><th>Лимит</th><th>Прогресс</th></tr>';
+  D.cats.forEach(function(c){
+    var sp=byCat[c.name]||0,w=0,cls='';
+    if(c.limit>0){w=Math.min(100,sp/c.limit*100);if(w>=100)cls='over';else if(w>=80)cls='warn';}
+    h+='<tr><td>'+esc(c.name)+'</td><td>'+money(sp)+'</td><td>'+(c.limit>0?money(c.limit):'— без лимита —')+'</td><td><div class="bar '+cls+'"><div style="width:'+w+'%"></div></div>'+(c.limit>0?' <span class="muted">'+Math.round(sp/c.limit*100)+'%</span>':'')+'</td></tr>';
+  });
+  $('cat-table').innerHTML=h;
+}
+function switchCatTab(which){
+  $('cat-tab-limits').style.display=which==='limits'?'block':'none';
+  $('cat-tab-cats').style.display=which==='cats'?'block':'none';
+  $('ct-limits').className=which==='limits'?'on':'';
+  $('ct-cats').className=which==='cats'?'on':'';
+}
+function openCatsSettings(){
+  var h='';
+  D.cats.forEach(function(c,i){
+    h+='<div class="mrow"><span style="flex:1">'+esc(c.name)+'</span><input type="number" class="lm-limit" min="0" data-i="'+i+'" value="'+(c.limit||0)+'" title="0 — без лимита"><span class="muted">₽/мес</span></div>';
+  });
+  $('limits-list').innerHTML=h||'<span class="muted">Нет категорий</span>';
+  var h2='';
+  D.cats.forEach(function(c,i){
+    h2+='<div class="mrow"><input type="text" class="cs-name" data-i="'+i+'" value="'+esc(c.name)+'"><input type="number" class="cs-limit" min="0" data-i="'+i+'" value="'+(c.limit||0)+'" title="0 — без лимита"><button class="btn-red btn-sm" onclick="delCat('+i+')">Удалить</button></div>';
+  });
+  $('cats-settings-list').innerHTML=h2||'<span class="muted">Нет категорий</span>';
+  switchCatTab('limits');
+  $('modal-cats').classList.add('open');
+}
+function delCat(i){
+  var n=D.cats[i].name,cnt=D.ops.filter(function(o){return o.category===n;}).length;
+  var msg='Удалить категорию «'+n+'»?';
+  if(cnt)msg+=' С ней связано операций: '+cnt+'. Операции сохранятся, но категория исчезнет из списков.';
+  if(!confirm(msg))return;
+  D.cats.splice(i,1);save();openCatsSettings();renderAll();
+}
+function addCatInline(){
+  var n=$('new-cat-name').value.trim();if(!n){alert('Введите название');return;}
+  D.cats.push({name:n,limit:+$('new-cat-limit').value||0});
+  $('new-cat-name').value='';$('new-cat-limit').value='';
+  save();openCatsSettings();renderAll();
+}
+function saveCats(){
+  var ins=document.querySelectorAll('#limits-list .lm-limit');
+  for(var i=0;i<ins.length;i++){var idx=+ins[i].getAttribute('data-i');if(D.cats[idx])D.cats[idx].limit=+ins[i].value||0;}
+  var rows=document.querySelectorAll('#cats-settings-list .mrow');
+  for(var j=0;j<rows.length;j++){
+    var row=rows[j],idx2=+row.querySelector('.cs-name').getAttribute('data-i');
+    if(D.cats[idx2]){
+      var nm=row.querySelector('.cs-name').value.trim();if(nm)D.cats[idx2].name=nm;
+      var lv=row.querySelector('.cs-limit').value;if(lv!=='')D.cats[idx2].limit=+lv||0;
+    }
+  }
+  save();closeModal('modal-cats');renderAll();
+}
+
+/* ===== семья ===== */
+function renderFamily(){
+  var byP={};
+  monthOps().forEach(function(o){if(o.type==='Расход'&&o.person)byP[o.person]=(byP[o.person]||0)+o.amount;});
+  var h='<tr><th>Участник</th><th>Потратил за месяц</th></tr>';
+  D.people.forEach(function(p){h+='<tr><td>'+esc(p)+'</td><td>'+money(byP[p]||0)+'</td></tr>';});
+  $('fam-table').innerHTML=h;
+}
+function openFamilySettings(){
+  var h='';
+  D.people.forEach(function(p,i){h+='<div class="mrow"><input type="text" class="fp-name" data-i="'+i+'" value="'+esc(p)+'"><button class="btn-red btn-sm" onclick="delPerson('+i+')">Удалить</button></div>';});
+  $('fam-settings-list').innerHTML=h||'<span class="muted">Нет участников</span>';
+  $('modal-family').classList.add('open');
+}
+function delPerson(i){if(!confirm('Удалить участника?'))return;D.people.splice(i,1);save();openFamilySettings();renderAll();}
+function addPersonInline(){
+  var n=$('new-person').value.trim();if(!n){alert('Введите имя');return;}
+  if(D.people.indexOf(n)>-1){alert('Такой участник уже есть');return;}
+  D.people.push(n);$('new-person').value='';save();openFamilySettings();renderAll();
+}
+function saveFamily(){
+  var rows=document.querySelectorAll('#fam-settings-list .fp-name');
+  for(var i=0;i<rows.length;i++){var idx=+rows[i].getAttribute('data-i');var v=rows[i].value.trim();if(D.people[idx]&&v)D.people[idx]=v;}
+  save();closeModal('modal-family');renderAll();
+}
+
+/* ===== планирование ===== */
+function addDaily(){
+  var n=$('d-title').value.trim();if(!n){alert('Введите название');return;}
+  D.daily.push({id:uid(),title:n,percent:0,comment:$('d-comment').value.trim(),priority:$('d-prio').value});
+  $('d-title').value='';$('d-comment').value='';
+  save();renderAll();
+}
+function addPlanned(){
+  var n=$('p-title').value.trim();if(!n){alert('Введите название');return;}
+  D.planned.push({id:uid(),title:n,due:$('p-date').value||'',percent:0,sum:+$('p-sum').value||0,category:$('p-cat').value,comment:$('p-comment').value.trim(),priority:$('p-prio').value,paidOpId:null});
+  $('p-title').value='';$('p-date').value='';$('p-sum').value='';$('p-comment').value='';
+  save();renderAll();
+}
+function toggleDone(id){
+  var t=D.daily.filter(function(x){return x.id===id;})[0];if(!t)return;
+  t.percent=t.percent>=100?0:100;
+  save();renderAll();
+}
+function dueBadge(t){
+  if((t.percent||0)>=100)return '<span class="pill st-done">Выполнена</span>';
+  if(!t.due)return '';
+  var t0=todayStr();
+  if(t.due<t0)return '<span class="pill st-over">Просрочена</span>';
+  if(t.due===t0)return '<span class="pill st-today">Сегодня</span>';
+  var dd=Math.round((new Date(t.due)-new Date(t0))/86400000);
+  return '<span class="pill st-future">через '+dd+' дн.</span>';
+}
+function updatePlanSummary(){
+  var total=0,paid=0;
+  D.planned.forEach(function(t){total+=t.sum||0;if(t.paidOpId)paid+=t.sum||0;});
+  $('plan-sum-line').innerHTML=total?('Запланировано потратить: <b>'+money(total)+'</b> · не оплачено: <b>'+money(total-paid)+'</b>'):'';
+}
+function renderPlanning(){
+  var h='';
+  D.daily.slice().sort(sortPrio).forEach(function(t){
+    var done=(t.percent||0)>=100;
+    h+='<div class="task"><div class="trow"><button class="btn-sm '+(done?'btn-ok':'btn-gray')+'" onclick="toggleDone(\''+t.id+'\')">'+(done?'✓ Выполнено':'Выполнено')+'</button><span class="tname'+(done?' done':'')+'">'+esc(t.title)+'</span>'+prBadge(t.priority)+'<input type="range" class="slider" min="0" max="100" step="1" value="'+(t.percent||0)+'" data-kind="daily" data-id="'+t.id+'"><span class="pct">'+(t.percent||0)+'%</span><div class="bar" style="flex:1;min-width:70px"><div class="fill" style="width:'+(t.percent||0)+'%"></div></div></div>'+(t.comment?'<div class="muted">💬 '+esc(t.comment)+'</div>':'')+'</div>';
+  });
+  $('daily-list').innerHTML=h||'<span class="muted">Ежедневных задач нет. Добавьте их ниже.</span>';
+  var p='';
+  D.planned.slice().sort(sortPrio).forEach(function(t){
+    var btn='';
+    if(t.sum>0)btn=t.paidOpId?('<button class="btn-gray btn-sm" onclick="unpayTask(\''+t.id+'\')">Оплачено ✓ — вернуть</button>'):('<button class="btn-ok btn-sm" onclick="payTask(\''+t.id+'\')">Внести в бюджет: '+money(t.sum)+'</button>');
+    p+='<div class="task"><div class="trow"><span class="tname">'+esc(t.title)+'</span>'+prBadge(t.priority)+'<span class="muted">срок: '+fmtDate(t.due)+'</span>'+dueBadge(t)+'<input type="range" class="slider" min="0" max="100" step="1" value="'+(t.percent||0)+'" data-kind="planned" data-id="'+t.id+'"><span class="pct">'+(t.percent||0)+'%</span><div class="bar" style="flex:1;min-width:70px"><div class="fill" style="width:'+(t.percent||0)+'%"></div></div>'+(t.sum?'<span class="muted">'+money(t.sum)+'</span>':'')+btn+'</div>'+(t.comment?'<div class="muted">💬 '+esc(t.comment)+'</div>':'')+'</div>';
+  });
+  $('planned-list').innerHTML=p||'<span class="muted">Планируемых задач нет.</span>';
+  updatePlanSummary();
+  bindSliders();
+  renderGraph();
+  renderCalendar();
+}
+function bindSliders(){
+  var s=document.querySelectorAll('#daily-list input[type=range], #planned-list input[type=range]');
+  for(var i=0;i<s.length;i++)s[i].addEventListener('input',onSlide);
+}
+function onSlide(e){
+  var el=e.target,kind=el.getAttribute('data-kind'),id=el.getAttribute('data-id');
+  var arr=kind==='daily'?D.daily:D.planned,t=null;
+  for(var i=0;i<arr.length;i++)if(arr[i].id===id)t=arr[i];
+  if(!t)return;
+  t.percent=+el.value;
+  el.parentNode.querySelector('.pct').textContent=el.value+'%';
+  var f=el.parentNode.querySelector('.fill');if(f)f.style.width=el.value+'%';
+  updatePlanSummary();renderGraph();renderOverview();
+  save();
+}
+function payTask(id){
+  var t=D.planned.filter(function(x){return x.id===id;})[0];if(!t)return;
+  if(!t.category){alert('Укажите категорию задачи в «⚙ Настройках» — она нужна для бюджета');return;}
+  var op={id:uid(),date:todayStr(),type:'Расход',amount:t.sum,category:t.category,person:'',comment:'Задача: '+t.title};
+  D.ops.push(op);t.paidOpId=op.id;
+  save();renderAll();
+}
+function unpayTask(id){
+  var t=D.planned.filter(function(x){return x.id===id;})[0];if(!t)return;
+  if(t.paidOpId)D.ops=D.ops.filter(function(o){return o.id!==t.paidOpId;});
+  t.paidOpId=null;
+  save();renderAll();
+}
+
+/* ===== график выполнения ===== */
+function renderGraph(){
+  var all=[];
+  D.daily.forEach(function(t){all.push({t:t});});
+  D.planned.forEach(function(t){all.push({t:t});});
+  if(!all.length){$('graph').innerHTML='<span class="muted">Задач нет</span>';$('graph-avg').textContent='0%';return;}
+  all.sort(function(a,b){return prioRank(a.t.priority)-prioRank(b.t.priority)||(b.t.percent||0)-(a.t.percent||0);});
+  var t0=todayStr(),h='';
+  all.forEach(function(x){
+    var t=x.t,pc=t.percent||0,color='#1c64d8';
+    if(pc>=100)color='#1e9e4a';
+    else if(t.due&&t.due<t0)color='#e5484d';
+    else if(t.due===t0)color='#e6a817';
+    h+='<div class="gbar"><span class="pill '+(PRIO_CLS[t.priority]||'pr-mid')+'">'+(t.priority==='high'?'В':t.priority==='low'?'Н':'С')+'</span><span style="min-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(t.title)+'</span><div class="track"><div class="fill" style="width:'+pc+'%;background:'+color+'"></div></div><b style="min-width:42px">'+pc+'%</b></div>';
+  });
+  $('graph').innerHTML=h;
+  var sum=0;all.forEach(function(x){sum+=x.t.percent||0;});
+  $('graph-avg').textContent=Math.round(sum/all.length)+'%';
+}
+
+/* ===== календарь ===== */
+function calShift(d){calM+=d;if(calM<0){calM=11;calY--;}if(calM>11){calM=0;calY++;}renderCalendar();}
+function renderCalendar(){
+  $('cal-title').textContent=MONTHS[calM]+' '+calY;
+  var offset=(new Date(calY,calM,1).getDay()+6)%7;
+  var days=new Date(calY,calM+1,0).getDate();
+  var t0=todayStr(),h='';
+  WD.forEach(function(w){h+='<div class="calh">'+w+'</div>';});
+  for(var i=0;i<offset;i++)h+='<div class="calday other"></div>';
+  for(var d=1;d<=days;d++){
+    var ds=calY+'-'+String(calM+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    var cls=['calday'];if(ds===t0)cls.push('today');
+    var dots='';
+    D.planned.forEach(function(t){
+      if(t.due===ds){var c=(t.percent||0)>=100?'d-green':(t.due<t0?'d-red':'d-blue');dots+='<span class="dot '+c+'"></span>';}
+    });
+    h+='<div class="'+cls.join(' ')+'" onclick="showDay(\''+ds+'\')"><div>'+d+'</div><div>'+dots+'</div></div>';
+  }
+  $('calgrid').innerHTML=h;
+}
+function showDay(ds){
+  var list=D.planned.filter(function(t){return t.due===ds;});
+  var h='<div style="margin-top:10px"><b>Задачи на '+fmtDate(ds)+'</b></div>';
+  if(!list.length)h+='<div class="muted">Задач на этот день нет.</div>';
+  list.forEach(function(t){
+    h+='<div class="remind"><b>'+esc(t.title)+'</b> — '+t.percent+'%'+(t.sum?' · '+money(t.sum):'')+' '+dueBadge(t)+(t.comment?'<div class="muted">💬 '+esc(t.comment)+'</div>':'')+'</div>';
+  });
+  $('cal-daylist').innerHTML=h;
+}
+
+/* ===== настройки планирования ===== */
+function planRow(kind,t){
+  var isD=kind==='daily';
+  var opts='<option value="">— категория —</option>';
+  D.cats.forEach(function(c){opts+='<option value="'+esc(c.name)+'"'+(t.category===c.name?' selected':'')+'>'+esc(c.name)+'</option>';});
+  var pr='';
+  PRIOS.forEach(function(pp){pr+='<option value="'+pp[0]+'"'+(t.priority===pp[0]?' selected':'')+'>'+pp[1]+'</option>';});
+  return '<div class="mrow" data-kind="'+kind+'" data-id="'+t.id+'">'+
+    '<input type="text" class="pt-title" value="'+esc(t.title)+'" placeholder="Название">'+
+    (isD?'':'<input type="date" class="pt-due" value="'+(t.due||'')+'">')+
+    (isD?'':'<input type="number" class="pt-sum" min="0" value="'+(t.sum||0)+'" placeholder="Сумма">')+
+    (isD?'':'<select class="pt-cat">'+opts+'</select>')+
+    '<select class="pt-prio">'+pr+'</select>'+
+    '<input type="text" class="pt-comment" value="'+esc(t.comment||'')+'" placeholder="Комментарий">'+
+    '<span class="muted" style="white-space:nowrap">Выполнение: '+(t.percent||0)+'%</span>'+
+    '<button class="btn-red btn-sm" onclick="delTask(\''+kind+'\',\''+t.id+'\')">Удалить</button></div>';
+}
+function openPlanSettings(){
+  $('daily-settings').innerHTML=D.daily.slice().sort(sortPrio).map(function(t){return planRow('daily',t);}).join('')||'<span class="muted">Нет ежедневных задач</span>';
+  $('planned-settings').innerHTML=D.planned.slice().sort(sortPrio).map(function(t){return planRow('planned',t);}).join('')||'<span class="muted">Нет планируемых задач</span>';
+  $('modal-plan').classList.add('open');
+}
+function delTask(kind,id){
+  if(!confirm('Удалить задачу?'))return;
+  if(kind==='daily')D.daily=D.daily.filter(function(t){return t.id!==id;});
+  else D.planned=D.planned.filter(function(t){return t.id!==id;});
+  save();openPlanSettings();renderAll();
+}
+function savePlanSettings(){
+  var rows=document.querySelectorAll('#modal-plan .mrow');
+  for(var i=0;i<rows.length;i++){
+    var row=rows[i],kind=row.getAttribute('data-kind'),id=row.getAttribute('data-id');
+    var arr=kind==='daily'?D.daily:D.planned,t=null;
+    for(var j=0;j<arr.length;j++)if(arr[j].id===id)t=arr[j];
+    if(!t)continue;
+    var v=row.querySelector('.pt-title').value.trim();if(v)t.title=v;
+    t.priority=row.querySelector('.pt-prio').value;
+    t.comment=row.querySelector('.pt-comment').value.trim();
+    if(kind==='planned'){
+      t.due=row.querySelector('.pt-due').value||'';
+      t.sum=+row.querySelector('.pt-sum').value||0;
+      t.category=row.querySelector('.pt-cat').value||'';
+    }
+  }
+  save();closeModal('modal-plan');renderAll();
+}
+
+/* ===== экспорт ===== */
+function download(name,content,mime){
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+content],{type:mime}));
+  a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
+function downloadCsv(){
+  var h='Дата;Тип;Сумма;Категория;Участник;Комментарий\n';
+  D.ops.forEach(function(o){h+=[o.date,o.type,o.amount,o.category||'',o.person||'',(o.comment||'').replace(/;/g,',')].join(';')+'\n';});
+  download('operacii_byudzhet.csv',h,'text/csv');
+}
+function downloadJson(){download('family_budget_backup.json',JSON.stringify(D,null,2),'application/json');}
+function uploadJson(inp){
+  var f=inp.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var j=JSON.parse(r.result);
+      if(!j.ops||!j.cats)throw new Error('bad');
+      D=j;D.daily=D.daily||[];D.planned=D.planned||[];
+      D.daily.forEach(fixTask);D.planned.forEach(fixTask);
+      save();initSelects();renderAll();alert('Данные восстановлены');
+    }catch(e){alert('Не удалось прочитать файл копии');}
+  };
+  r.readAsText(f);
+}
+
+function initSelects(){
+  fillSel($('op-cat'),D.cats.map(function(c){return c.name;}),null,'— категория —');
+  fillSel($('op-person'),D.people,null,'— участник —');
+  $('op-date').value=todayStr();
+  fillSel($('d-prio'),PRIOS.map(function(p){return p[1];}),'Средний');
+  fillSel($('p-cat'),D.cats.map(function(c){return c.name;}),null,'— категория —');
+  fillSel($('p-prio'),PRIOS.map(function(p){return p[1];}),'Средний');
+}
+function renderAll(){
+  renderOverview();renderOps();renderCats();renderFamily();renderPlanning();
+}
+
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){var ms=document.querySelectorAll('.modal.open');for(var i=0;i<ms.length;i++)ms[i].classList.remove('open');}
+});
+
+calY=new Date().getFullYear();calM=new Date().getMonth();
+resetDaily();initSelects();renderAll();
+</script>
+</body>
+</html>
